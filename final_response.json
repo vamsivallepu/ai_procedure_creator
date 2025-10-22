@@ -1,0 +1,82 @@
+{
+    "matched_steps": [
+        {
+            "step_number": 1,
+            "frame_number": 2,
+            "frame_filename": "frame_2.png",
+            "reason": "This frame clearly shows the Instagram main feed with a red arrow pointing directly to the profile icon in the bottom right corner, indicating the action to tap it."
+        },
+        {
+            "step_number": 2,
+            "frame_number": 1,
+            "frame_filename": "frame_1.png",
+            "reason": "No frame explicitly shows the profile page or the action of tapping the hamburger menu icon. Frame 1, which displays the general Instagram main feed, is chosen as the closest contextual placeholder in the absence of a direct visual for this specific action, as it represents the overall Instagram interface."
+        },
+        {
+            "step_number": 3,
+            "frame_number": 3,
+            "frame_filename": "frame_3.png",
+            "reason": "This frame directly displays the 'Settings and activity' screen, which is the immediate result of having tapped on this option from the main menu, perfectly illustrating the outcome of this step."
+        },
+        {
+            "step_number": 4,
+            "frame_number": 4,
+            "frame_filename": "frame_4.png",
+            "reason": "This frame shows the 'Settings and activity' screen with a red arrow clearly pointing to the 'Accounts Center' option under the 'Your account' section, matching the instruction precisely."
+        },
+        {
+            "step_number": 5,
+            "frame_number": 5,
+            "frame_filename": "frame_5.png",
+            "reason": "This frame displays the 'Accounts Center' screen with a red arrow highlighting the 'Personal details' option, as instructed in this step."
+        },
+        {
+            "step_number": 6,
+            "frame_number": 6,
+            "frame_filename": "frame_6.png",
+            "reason": "This frame shows the 'Personal details' screen, scrolled down, with a red arrow indicating the 'Account ownership and control' option to be tapped."
+        },
+        {
+            "step_number": 7,
+            "frame_number": 7,
+            "frame_filename": "frame_7.png",
+            "reason": "This frame shows the 'Account ownership and control' screen with a red arrow clearly pointing to the 'Deactivation or deletion' option."
+        },
+        {
+            "step_number": 8,
+            "frame_number": 8,
+            "frame_filename": "frame_8.png",
+            "reason": "This frame displays the 'Deactivation or deletion' screen with a red arrow highlighting the specific Instagram account ('amalref Instagram') to be selected for deletion."
+        },
+        {
+            "step_number": 9,
+            "frame_number": 9,
+            "frame_filename": "frame_9.png",
+            "reason": "This frame shows the options 'Deactivate account' and 'Delete account', with a red arrow pointing to the 'Delete account' radio button, illustrating its selection as instructed."
+        },
+        {
+            "step_number": 10,
+            "frame_number": 11,
+            "frame_filename": "frame_11.png",
+            "reason": "This frame shows the screen where a reason for deletion is selected, with 'Too busy/too distracting' highlighted and the 'Continue' button visible, perfectly matching the step."
+        },
+        {
+            "step_number": 11,
+            "frame_number": 12,
+            "frame_filename": "frame_12.png",
+            "reason": "This frame displays a review screen with information related to the deletion process and a 'Continue' button, consistent with the instruction to review and proceed."
+        },
+        {
+            "step_number": 12,
+            "frame_number": 13,
+            "frame_filename": "frame_13.png",
+            "reason": "This frame clearly shows the 're-enter your password to continue' prompt with an input field and the on-screen keyboard, illustrating the security step."
+        },
+        {
+            "step_number": 13,
+            "frame_number": 15,
+            "frame_filename": "frame_15.png",
+            "reason": "This frame shows the password field filled with the re-entered password and the 'Continue' button highlighted, signifying the final tap to finalize the deletion request."
+        }
+    ]
+}

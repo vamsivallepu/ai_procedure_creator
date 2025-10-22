@@ -1,0 +1,17 @@
+{'title': 'How to Enable Developer Options on Android', 'steps': [
+        {'step_number': 1, 'description': "Open your phone's 'Settings' application.", 'timestamp': '00: 08'
+        },
+        {'step_number': 2, 'description': "Scroll down and tap on 'About device' (or 'About phone').", 'timestamp': '00: 11'
+        },
+        {'step_number': 3, 'description': "On the 'About device' screen, scroll down and tap on 'Version' (if 'Build number' is not directly visible).", 'timestamp': '00: 16'
+        },
+        {'step_number': 4, 'description': "Rapidly tap 'Version No.' (or 'Build number' on some devices) seven times. A counter will appear, showing how many taps are remaining.", 'timestamp': '00: 19'
+        },
+        {'step_number': 5, 'description': "If prompted, enter your phone's PIN or password to confirm. A message 'You are now a developer!' will appear on the screen.", 'timestamp': '00: 24'
+        },
+        {'step_number': 6, 'description': "To access the Developer Options, go back to the main 'Settings' screen, then tap on 'System & update', and then select 'Developer Options'.", 'timestamp': '00: 36'
+        },
+        {'step_number': 7, 'description': "(Alternative method) If you can't find 'Developer Options' by navigating, you can use the search bar within the 'Settings' app. Type 'developer' and tap on 'Developer Options' from the search results.", 'timestamp': '00: 43'
+        }
+    ]
+}
