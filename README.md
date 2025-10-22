@@ -26,7 +26,7 @@ This project uses Google's Gemini AI model to automatically generate step-by-ste
 2. Create a `.env` file with your Google Gemini AI API credentials
 3. Install the required dependencies:
 ```bash
-pip install google.genai opencv-python python-dotenv
+pip install google-genai opencv-python python-dotenv
 ```
 
 ## Usage
@@ -66,11 +66,3 @@ The generated markdown document includes:
 - Numbered steps with detailed descriptions
 - Screenshots illustrating each step
 - Timestamps for each step
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## License
-
-[Add your chosen license here]
