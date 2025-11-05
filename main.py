@@ -1,282 +1,185 @@
-from google.genai import types
-from google import genai
+"""AI Procedure Creator - Main application."""
 
-# from google.genai import
-
-import cv2
-import os
-import dotenv
+import argparse
 import json
-import time
 from pathlib import Path
+import dotenv
 
+from config import load_config
+from client import APIClient
+from video_analyzer import VideoAnalyzer
+from frame_extractor import FrameExtractor
+from frame_matcher import FrameMatcher
+from markdown_generator import MarkdownGenerator
+
+
+# Load environment variables
 dotenv.load_dotenv()
 
 
 class AIProcedureGenerator:
+    """Main application class for generating procedure documentation from videos."""
 
-    def __init__(self):
-        self.client = genai.Client()
-        self.model_name = "gemini-2.5-flash"
-
-    def analyse_video(self, video_path):
-
-        my_video = self.client.files.upload(file=video_path)
-
-        print(my_video.state)
-        while my_video.state.name != "ACTIVE":
-            print("Still uploading the video", my_video.state.name)
-            time.sleep(5)
-            my_video = self.client.files.get(name=my_video.name)
-        print("Video upload completed !!")
-
-        prompt = """Analyse this video tutorial carefully and create a step-by-step procedure document. 
-        For each distinct step you identify in the video:
-        1. Provide a clear, concise description of what's happening. 
-        2. Make the description detailed and actionable. 
-
-        Return your response as a JSON object with the following structure:
-        {
-            "title" : "A desciptive title for this tutorial",
-            "steps" : [
-                {
-                    "step_number" : 1,
-                    "description" : "Detailed description of the step",
-                }
-            ]
-        }
-
-        Focus on capturing the key actions and transitions in the video. Each step should be actionable and clear.
+    def __init__(self, config_path: str = "config.yaml"):
         """
-        response = self.client.models.generate_content(
-            model=self.model_name, contents=[my_video, prompt]
+        Initialize the procedure generator.
+
+        Args:
+            config_path: Path to configuration file
+        """
+        # Load configuration
+        self.config = load_config(config_path)
+
+        # Ensure output directories exist
+        self.config.ensure_directories()
+
+        # Initialize components
+        self.api_client = APIClient(self.config)
+        self.video_analyzer = VideoAnalyzer(self.api_client, self.config)
+        self.frame_extractor = FrameExtractor(self.config)
+        self.frame_matcher = FrameMatcher(self.api_client, self.config)
+        self.markdown_generator = MarkdownGenerator()
+
+    def generate_documentation(
+        self,
+        video_path: str,
+        output_path: str = None,
+        save_intermediate: bool = False
+    ) -> None:
+        """
+        Generate complete documentation from video.
+
+        Args:
+            video_path: Path to input video file
+            output_path: Path to output markdown file (uses config default if None)
+            save_intermediate: Whether to save intermediate JSON results
+        """
+        if output_path is None:
+            output_path = self.config.default_document_path
+
+        print("=" * 60)
+        print("AI Procedure Generator - Starting")
+        print("=" * 60)
+
+        # Step 1: Analyze video to extract steps
+        print("\n[1/4] Analyzing video to extract procedure steps...")
+        analysis_result = self.video_analyzer.analyze_video(video_path)
+
+        if save_intermediate:
+            json_path = Path("analysis_result.json")
+            json_path.write_text(json.dumps(analysis_result, indent=2))
+            print(f"Saved analysis result to {json_path}")
+
+        # Extract title and steps
+        title = analysis_result.get("title", "Procedure Documentation")
+        steps = analysis_result.get("steps", [])
+
+        if not steps:
+            print("Error: No steps found in video analysis")
+            return
+
+        # Step 2: Extract frames from video
+        print("\n[2/4] Extracting frames from video...")
+        frames_dir = self.config.frames_directory
+        frames = self.frame_extractor.extract_frames(
+            video_path,
+            frames_dir,
+            self.config.frame_extraction_interval
         )
 
-        response_text = response.text.strip()
+        if save_intermediate:
+            frames_json_path = Path("frames_info.json")
+            frames_json_path.write_text(json.dumps(frames, indent=2))
+            print(f"Saved frames info to {frames_json_path}")
 
-        if response_text.startswith("```json"):
-            response_text = response_text[7:]
-
-        if response_text.startswith("```"):
-            response_text = response_text[3:]
-
-        if response_text.endswith("```"):
-            response_text = response_text[:-3]
-
-        try:
-            result = json.loads(response_text)
-
-        except Exception as e:
-            print(e)
-            return -1
-        return result
-
-    def timestamp_to_secs(self, timestamp):
-        parts = timestamp.split(":")
-
-        if len(parts) == 2:  # MM:SS
-            minutes, seconds = map(float, parts)
-            return minutes * 60 + seconds
-
-        elif len(parts) == 3:  ## HH:MM:SS
-            hours, minutes, seconds = map(float, parts)
-            return hours * 3600 + minutes * 60 + seconds
-
-        else:
-            raise ValueError("Improper timestam")
-
-    def extract_screenshots(self, video_path, output_dir, steps):
-        capture = cv2.VideoCapture(video_path)
-        if not capture.isOpened():
-            raise ValueError("Unable to open and process the video")
-
-        fps = capture.get(cv2.CAP_PROP_FPS)
-        screenshot_paths = []
-
-        for step in steps:
-            timestamp = step["timestamp"]
-            step_num = step["step_number"]
-
-            time_seconds = self.timestamp_to_secs(timestamp)
-            frame_number = int(time_seconds * fps)
-
-            capture.set(cv2.CAP_PROP_POS_FRAMES, frame_number)
-            ret, frame = capture.read()
-
-            if ret:
-                screenshot_filename = f"step_{step_num}.png"
-                screenshot_path = output_dir + screenshot_filename
-
-                cv2.imwrite(str(screenshot_path), frame)
-                screenshot_paths.append(screenshot_filename)
-
-                print(f"Step {step_num}: {screenshot_filename} saved successfully")
-            else:
-                print(f"Faild to extract the screenshot of the step {step_num}")
-
-        capture.release()
-        return screenshot_paths
-    
-    def extract_frames(self, video_path, output_dir, interval_seconds):
-        capture = cv2.VideoCapture(video_path)
-        if not capture.isOpened():
-            raise ValueError("Unable to open and process the video")
-        
-        fps = capture.get(cv2.CAP_PROP_FPS)
-        total_frames = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
-        frame_interval = int(interval_seconds*fps)
-
-        extracted_frames = []
-        frame_count = 0
-        current_frame = 0
-
-        while current_frame<total_frames:
-            capture.set(cv2.CAP_PROP_POS_FRAMES, current_frame)
-            ret, frame = capture.read()
-
-            if not ret:
-                print("unable to extract the frame ")
-                break
-
-            frame_filename = f"frame_{frame_count}.png"
-            frame_path = output_dir+frame_filename
-            cv2.imwrite(frame_path, frame)
-
-            timestamp_seconds = current_frame/fps
-            timestamp_str = f"{int(timestamp_seconds//60):02d}:{int(timestamp_seconds%60):02d}"
-
-            extracted_frames.append({
-                "frame_number" : frame_count,
-                "filename" : frame_filename,
-                "timestamp" : timestamp_str,
-                "video_frame": current_frame
-            })
-
-            frame_count += 1
-            current_frame += frame_interval
-        capture.release()
-        return extracted_frames
-
-    def match_frames_to_steps(self, steps, frames, video_path, frames_dir):
-        
-        uploaded_frames = []
-        for frame_info in frames:
-            frame_path = frames_dir+frame_info['filename']
-
-            with open(frame_path, 'rb') as f:
-                frame_bytes = f.read()
-            
-            uploaded_frames.append({
-                "data":frame_bytes,
-                "mime_type": "image/png",
-                "frame_info" : frame_info
-            })
-        
-        steps_text = "\n".join([
-            f"step {step['step_number']} : {step['description']}"
-            for step in steps
-        ])
-
-        frames_text = "\n".join([
-            f"Frame {frame_info['frame_number']}: {frame_info['filename']} (timestamp: {frame_info['timestamp']})"
-            for frame_info in frames
-        ])
-
-        prompt = f"""You are analysing a sequence of frames extracted from a video tutorial. 
-Here are the steps identified in the tutorial:
-{steps_text}
-
-Here are the frames available (with their proper & exact timestamps)
-{frames_text}
-
-For each step, determine which frame best represents or illustrates that step. 
-Return your response as a JSON object with the following structure:
-{{
-    "matched_steps": [
-    {{
-        "step_number" : 1,
-        "frame_number" : 3,
-        "frame_filename" : "frame_3.png",
-        "reason" : "proper reason for choosing the frame for this step"
-    }}
-    ]
-}}
-
-Choose the frame that best illustrates each step . If no frame perfectly matches a step, choose the closest one.
-"""
-        content_parts = []
-
-        for frame_data_dict in uploaded_frames:
-            content_parts.append(
-                types.Part.from_bytes(
-                    data=frame_data_dict['data'],
-                    mime_type=frame_data_dict['mime_type']
-                )
-            )
-        
-        content_parts.append(prompt)
-
-        response = self.client.models.generate_content(
-            model=self.model_name,
-            contents=content_parts
+        # Step 3: Match frames to steps
+        print("\n[3/4] Matching frames to steps using AI...")
+        matched_result = self.frame_matcher.match_frames_to_steps(
+            steps,
+            frames,
+            frames_dir
         )
 
-        response_text = response.text.strip()
+        if save_intermediate:
+            matched_json_path = Path("matched_frames.json")
+            matched_json_path.write_text(json.dumps(matched_result, indent=2))
+            print(f"Saved matched frames to {matched_json_path}")
 
-        return response_text
+        # Merge steps with frame information
+        steps_with_frames = self.frame_matcher.merge_steps_with_frames(
+            steps,
+            matched_result
+        )
 
-    def generate_markdown(self, result, screenshots_path, document_path):
+        # Step 4: Generate markdown documentation
+        print("\n[4/4] Generating markdown documentation...")
+        output_file = Path(output_path)
+        self.markdown_generator.generate_markdown_with_frames(
+            title,
+            steps_with_frames,
+            frames_dir,
+            output_file
+        )
 
-        title = result["title"]
-        steps = result["steps"]
-
-        markdown_content = f"""#{title}
-
-"""
-        for i, step in enumerate(steps):
-            step_num = step["step_number"]
-            description = step["description"]
-            time_stamp = step["timestamp"]
-
-            markdown_content += f"## Step {step_num}\n\n"
-            markdown_content += f"{description}\n\n"
-
-            markdown_content += f"![{time_stamp}](./screenshots/{screenshots_path[i]} '{title}')\n\n"
-            markdown_content += "---\n\n"
-
-        document = Path(document_path)
-        document.write_text(markdown_content)
-        print("Document create successfully")
-
-    def generate_documentation(self, video_path, document_path):
-
-        result = self.analyse_video(video_path)
-        # screenshots_path = self.extract_screenshots(
-        #     video_path, "./screenshots/", result["steps"]
-        # )
-
-        frames_dir = "./frames/"
-        frames = self.extract_frames(video_path, frames_dir, 2)
-
-        steps_with_frames = self.match_frames_to_steps(result["steps"], frames, video_path, frames_dir)
-        print(steps_with_frames)
-
-        # self.generate_markdown(result, screenshots_path, "procedure.md")
-
-        # print(result)
+        print("\n" + "=" * 60)
+        print("Documentation generation complete!")
+        print(f"Output: {output_file}")
+        print("=" * 60)
 
 
 def main():
-    video_path = "video.mp4"
-    document_path = "procedure.md"
+    """Main entry point with command-line argument parsing."""
+    parser = argparse.ArgumentParser(
+        description="Generate step-by-step procedure documentation from video tutorials"
+    )
 
-    ai_procedure_gen = AIProcedureGenerator()
-    ai_procedure_gen.generate_documentation(video_path, document_path)
+    parser.add_argument(
+        "video",
+        nargs="?",
+        help="Path to the video file (defaults to config value)"
+    )
+
+    parser.add_argument(
+        "-o", "--output",
+        help="Output markdown file path (defaults to config value)"
+    )
+
+    parser.add_argument(
+        "-c", "--config",
+        default="config.yaml",
+        help="Path to configuration file (default: config.yaml)"
+    )
+
+    parser.add_argument(
+        "-s", "--save-intermediate",
+        action="store_true",
+        help="Save intermediate JSON results"
+    )
+
+    args = parser.parse_args()
+
+    try:
+        # Initialize generator
+        generator = AIProcedureGenerator(config_path=args.config)
+
+        # Determine video path
+        video_path = args.video or generator.config.default_video_path
+
+        # Generate documentation
+        generator.generate_documentation(
+            video_path=video_path,
+            output_path=args.output,
+            save_intermediate=args.save_intermediate
+        )
+
+    except Exception as e:
+        print(f"\nError: {e}")
+        import traceback
+        traceback.print_exc()
+        return 1
+
+    return 0
 
 
 if __name__ == "__main__":
-    main()
-
-
-# save all the frames 
-# frames + steps -> llm -> ask it to find the right frame for each step
+    exit(main())
