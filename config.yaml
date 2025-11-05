@@ -1,0 +1,61 @@
+# AI Procedure Creator Configuration
+
+# AI Model Configuration
+model:
+  name: "gemini-2.5-flash"
+  upload_polling_interval: 5  # seconds between polling for upload status
+
+# Video Processing Configuration
+video:
+  frame_extraction_interval: 2  # seconds between frame extractions
+  default_input_path: "video.mp4"  # default video file path
+
+# Output Configuration
+output:
+  frames_directory: "./frames/"
+  screenshots_directory: "./screenshots/"
+  default_document_path: "procedure.md"
+
+# Prompts Configuration
+prompts:
+  video_analysis: |
+    Analyse this video tutorial carefully and create a step-by-step procedure document.
+    For each distinct step you identify in the video:
+    1. Provide a clear, concise description of what's happening.
+    2. Make the description detailed and actionable.
+
+    Return your response as a JSON object with the following structure:
+    {
+        "title" : "A descriptive title for this tutorial",
+        "steps" : [
+            {
+                "step_number" : 1,
+                "description" : "Detailed description of the step",
+            }
+        ]
+    }
+
+    Focus on capturing the key actions and transitions in the video. Each step should be actionable and clear.
+
+  frame_matching: |
+    You are analysing a sequence of frames extracted from a video tutorial.
+    Here are the steps identified in the tutorial:
+    {steps_text}
+
+    Here are the frames available (with their proper & exact timestamps)
+    {frames_text}
+
+    For each step, determine which frame best represents or illustrates that step.
+    Return your response as a JSON object with the following structure:
+    {{
+        "matched_steps": [
+        {{
+            "step_number" : 1,
+            "frame_number" : 3,
+            "frame_filename" : "frame_3.png",
+            "reason" : "proper reason for choosing the frame for this step"
+        }}
+        ]
+    }}
+
+    Choose the frame that best illustrates each step. If no frame perfectly matches a step, choose the closest one.
